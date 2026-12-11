@@ -175,18 +175,19 @@ class CircularSinglyLinkedList(SinglyLinkedList):
             if current == self.head:
                 break
         return arr
+
 class CircularDoublyLinkedList(DoublyLinkedList):
     def __init__(self):
         super().__init__()
     def add_at_beginning(self, value):
         new_node = Node(value)
         if self.head is None:
-            self.head = new_node
-            self.tail = new_node
+            self.head = self.tail = new_node
+            new_node.next_node = new_node
+            new_node.previous_node = new_node
         else:
             new_node.next_node = self.head
             new_node.previous_node = self.tail
-
             self.head.previous_node = new_node
             self.tail.next_node = new_node
             self.head = new_node
@@ -194,8 +195,9 @@ class CircularDoublyLinkedList(DoublyLinkedList):
     def add_at_end(self, value):
         new_node = Node(value)
         if self.head is None:
-            self.head = new_node
-            self.tail = new_node
+            self.head = self.tail = new_node
+            new_node.next_node = new_node
+            new_node.previous_node = new_node
         else:
             new_node.previous_node = self.tail
             new_node.next_node = self.head
@@ -206,22 +208,32 @@ class CircularDoublyLinkedList(DoublyLinkedList):
     def remove_at_beginning(self):
         if self.head is None:
             return
-        if self.head==self.tail:
+        if self.head == self.tail:
             self.head = self.tail = None
         else:
+            old_head = self.head
             self.head = self.head.next_node
             self.head.previous_node = self.tail
-        self.size-=1
+            self.tail.next_node = self.head
+            old_head.next_node = None
+            old_head.previous_node = None
+        self.size -= 1
     def remove_at_end(self):
         if self.tail is None:
             return
         if self.head == self.tail:
             self.head = self.tail = None
         else:
+            old_tail = self.tail
             self.tail = self.tail.previous_node
             self.tail.next_node = self.head
-        self.size-=1
+            self.head.previous_node = self.tail
+            old_tail.next_node = None
+            old_tail.previous_node = None
+        self.size -= 1
     def find(self, value):
+        if self.head is None:
+            return False
         current = self.head
         while True:
             if current.value == value:
