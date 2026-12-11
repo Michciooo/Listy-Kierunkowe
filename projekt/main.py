@@ -1,9 +1,11 @@
 import classes
 import tkinter as tk
+import random
 
 window = tk.Tk()
 window.title("Listy kierunkowe")
 window.geometry("1600x800")
+window.resizable(width=False,height=False)
 window.bind("<Escape>",exit)
 
 button_list = []
@@ -11,20 +13,35 @@ button_list = []
 canvas = tk.Canvas(window, width=600, height=300)
 canvas.pack()
 
+is_checked = tk.BooleanVar()
 
-first_el_label = tk.Label(window,text="Pierwszy element : ")
-last_el_label = tk.Label(window,text="Ostatni element : ")
-size_label = tk.Label(window,text="Liczba elementów : ")
-last_operation_label = tk.Label(window,text="Ostatnia operacja : ")
-find_el_label = tk.Label(window,text="")
-first_el_label.pack()
-last_el_label.pack()
-size_label.pack()
-find_el_label.pack()
-last_operation_label.pack()
+random_checkbox = tk.Checkbutton(text="Uciekajace przyciski",variable=is_checked)
+random_checkbox.pack(side="left",anchor="n")
+
+error_label = tk.Label(window,fg="orange",font=20)
+first_el_label = tk.Label(window,text="Pierwszy element : ",font=20)
+last_el_label = tk.Label(window,text="Ostatni element : ",font=20)
+size_label = tk.Label(window,text="Liczba elementów : ",font=20)
+last_operation_label = tk.Label(window,text="Ostatnia operacja : ",font=20)
+find_el_label = tk.Label(window,text="Czy znaleziono : ",font=20)
+error_label.pack()
+first_el_label.pack(side="top")
+last_el_label.pack(side="top")
+size_label.pack(side="top")
+find_el_label.pack(side="top")
+last_operation_label.pack(side="top")
 
 entry = tk.Entry(window)
 entry.pack()
+
+def validate_entry_value():
+    try:
+        value = int(entry.get())
+        return value
+    except ValueError:
+        entry.delete(0,tk.END)
+        error_label.config(text="Podano zły typ danych")
+
 
 options = ["Lista jednokierunkowa", "Lista dwukierunkowa", "Lista cykliczna jednokierunkowa" 
            , "Lista cykliczna dwukierunkowa" , "FIFO", "LIFO"]
@@ -43,25 +60,38 @@ current_structure = None
 def hide_buttons():
     for button in button_list:
         button.destroy()
+def btn_on_hover(event):
+    btn = event.widget
+    parent = btn.master
+    max_x = parent.winfo_width() - btn.winfo_width() -400
+    max_y = parent.winfo_height() - btn.winfo_height() -400
+    x = random.randint(0, max(0, max_x))
+    y = random.randint(0, max(0, max_y))
+    btn.place(x=x, y=y)
 
 def create_buttons(parent, buttons):
-    for text, command in buttons:
+    for i, (text, command) in enumerate(buttons):
         button = tk.Button(
             parent,
             text=text,
+            font=10,
             command=command
         )
-        button.pack(side="left", padx=5, pady=5)
+        button.place(x=20 + i * 190, y=20)
         button_list.append(button)
+        if is_checked.get():
+            button.bind("<Enter>", btn_on_hover)
 
 def add_at_beginning():
-    value = int(entry.get())
-    current_structure.add_at_beginning(value)
+    if(validate_entry_value() is None):
+        return
+    current_structure.add_at_beginning(validate_entry_value())
     update_display()
 
 def add_at_end():
-    value = int(entry.get())
-    current_structure.add_at_end(value)
+    if(validate_entry_value() is None):
+        return
+    current_structure.add_at_end(validate_entry_value())
     update_display()
 
 def remove_beginning():
@@ -72,29 +102,69 @@ def remove_end():
     current_structure.remove_at_end()
     update_display()
 
+def dequeue():
+    current_structure.dequeue()
+    update_display(True)
+
+def enqueue():
+    if(validate_entry_value() is None):
+        return
+    current_structure.enqueue(validate_entry_value())
+    update_display(True)
+
+def push():
+    if(validate_entry_value() is None):
+        return
+    current_structure.push(validate_entry_value())
+    update_display(True)
+
+def pop():
+    current_structure.pop()
+    update_display(True)
+
 def find():
-    value = int(entry.get())
-    current_structure.find(value)
+    if(validate_entry_value() is None):
+        return
+    find_el_label.config(text=f"Czy znaleziono : {current_structure.find(validate_entry_value())}")
 
-def update_display():
-    entry.delete(0,tk.END)
-    for widget in canvas.winfo_children():
-        widget.destroy()
-    current = current_structure.head
-    size_label.config(text=f"Liczba elementów : {current_structure.count_elements()}")
-    first_el_label.config(text=f"Pierwszy element : ")
-    last_el_label.config(text=f"Ostatni element : ")
-    if current is not None:
-        first_el_label.config(text=f"Pierwszy element : {current.value}")
-    if isinstance(current, classes.CircularDoublyLinkedList):
-        draw_list(current, True, True)
-    elif isinstance(current, classes.CircularSinglyLinkedList):
-        draw_list(current, True, False)
+def update_display(is_special=False):
+    entry.delete(0, tk.END)
+    canvas.delete("all")
 
-    elif isinstance(current, classes.DoublyLinkedList):
-        draw_list(current, False, True)
+    current_structure_instance = current_structure
+
+    first_el_label.config(text="Pierwszy element:")
+    last_el_label.config(text="Ostatni element:")
+
+    if is_special:
+        structure = current_structure_instance.list
     else:
-        draw_list(current, False, False)
+        structure = current_structure_instance
+
+    current_node = structure.head
+    if structure.tail is not None:
+        last_el_label.config(
+            text=f"Ostatni element: {structure.tail.value}"
+        )
+    size_label.config(
+    text=f"Liczba elementów: {structure.count_elements()}"
+    )
+
+    if current_node is not None:
+        first_el_label.config(
+            text=f"Pierwszy element: {current_node.value}"
+        )
+    if not is_special and isinstance(structure, classes.CircularDoublyLinkedList):
+        draw_list(current_node, True, True)
+
+    elif not is_special and isinstance(structure, classes.CircularSinglyLinkedList):
+        draw_list(current_node, True, False)
+
+    elif not is_special and isinstance(structure, classes.DoublyLinkedList):
+        draw_list(current_node, False, True)
+
+    else:
+        draw_list(current_node, False, False)
 
 def draw_list(current, is_circular=False, is_doubly=False):
     canvas.delete("all")
@@ -160,9 +230,6 @@ def draw_list(current, is_circular=False, is_doubly=False):
                 arrow=tk.LAST,
                 width=2
             )
-    last_el_label.config(
-        text=f"Ostatni element: {nodes[-1].value}"
-    )
 
 def choose_option(value):
     global current_structure
@@ -172,25 +239,33 @@ def choose_option(value):
         case "Lista jednokierunkowa":
             create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
                                    ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
+            update_display()
         case "Lista dwukierunkowa":
             create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
                                    ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
+            update_display()
         case "Lista cykliczna jednokierunkowa":
             create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
                                    ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
+            update_display()
         case "Lista cykliczna dwukierunkowa":
             create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
                                    ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
+            update_display()
         case "FIFO":
-            create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
-                                   ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
+            create_buttons(window,[["Dodaj na początek",enqueue],
+                                   ["Usuń z początku",dequeue],["Znajdź element",find]])
+            update_display(True)
         case "LIFO":
-            create_buttons(window,[["Dodaj na początek",add_at_beginning],["Dodaj na koniec",add_at_end],
-                                   ["Usuń z początku",remove_beginning],["Usuń z końca",remove_end],["Znajdź element",find]])
-    update_display()
+            create_buttons(window,[["Dodaj na koniec",push],
+                                   ["Usuń z końca",pop],["Znajdź element",find]])
+            update_display(True)
 selected = tk.StringVar()
 selected.set(options[0])
 choose_option(selected.get())
-option_menu = tk.OptionMenu(window, selected, *options,command=choose_option)
+option_menu = tk.OptionMenu(
+    window, selected, *options,
+    command=choose_option
+)
 option_menu.pack()
 window.mainloop()
