@@ -53,15 +53,13 @@ class SinglyLinkedList:
                 return True
             current = current.next_node
         return False
-    def display(self):
+    def to_list(self):
+        arr = []
         current = self.head
-        if current is None:
-            print("None")
-            return
-        while current!=self.tail:
-            print(current.value,end="->")
+        while current is not None:
+            arr.append(current.value)
             current = current.next_node
-        print(current.value)
+        return arr
 class DoublyLinkedList(SinglyLinkedList):
     def __init__(self):
         super().__init__()
@@ -102,6 +100,15 @@ class DoublyLinkedList(SinglyLinkedList):
             self.tail = self.tail.previous_node
             self.tail.next_node = None
         self.size-=1
+    def to_list(self):
+        arr = []
+        current = self.head
+        while current is not None:
+            arr.append(current.value)
+            current = current.next_node
+        return arr
+    def to_list_reverse(self):
+        return self.to_list()[::-1]
 class CircularSinglyLinkedList(SinglyLinkedList):
     def __init__(self):
         super().__init__()
@@ -116,7 +123,6 @@ class CircularSinglyLinkedList(SinglyLinkedList):
 
         self.tail.next_node = self.head
         self.size += 1
-
     def add_at_end(self, value):
         new_node = Node(value)
         if self.head is None:
@@ -149,17 +155,26 @@ class CircularSinglyLinkedList(SinglyLinkedList):
             current.next_node = self.head
             self.tail = current
         self.size-=1
-    def display(self):
-        result = []
-        if self.head is None:
-            return result
+    def find(self, value):
         current = self.head
         while True:
-            result.append(current.value)
+            if current.value == value:
+                return True
             current = current.next_node
             if current == self.head:
                 break
-        return result
+        return False
+    def to_list(self):
+        arr = []
+        if self.head is None:
+            return arr
+        current = self.head
+        while True:
+            arr.append(current.value)
+            current = current.next_node
+            if current == self.head:
+                break
+        return arr
 class CircularDoublyLinkedList(DoublyLinkedList):
     def __init__(self):
         super().__init__()
@@ -206,16 +221,28 @@ class CircularDoublyLinkedList(DoublyLinkedList):
             self.tail = self.tail.previous_node
             self.tail.next_node = self.head
         self.size-=1
-    def display(self):
-        result = []
-        if self.head is None:
-            return result
+    def find(self, value):
         current = self.head
         while True:
-            result.append(current.value)
+            if current.value == value:
+                return True
             current = current.next_node
             if current == self.head:
                 break
+        return False
+    def to_list(self):
+        arr = []
+        if self.head is None:
+            return arr
+        current = self.head
+        while True:
+            arr.append(current.value)
+            current = current.next_node
+            if current == self.head:
+                break
+        return arr
+    def to_list_reverse(self):
+        return self.to_list()[::-1]
 class QueueFIFO(SinglyLinkedList):
     def __init__(self):
         self.list = SinglyLinkedList()
@@ -244,15 +271,6 @@ class QueueFIFO(SinglyLinkedList):
                 return True
             current = current.next_node
         return False
-    def display(self):
-        current = self.list.head
-        if current is None:
-            print("None")
-            return
-        while current!=self.list.tail:
-            print(current.value,end="->")
-            current = current.next_node
-        print(current.value)
 class StackLIFO(SinglyLinkedList):
     def __init__(self):
         self.list = SinglyLinkedList()
@@ -285,12 +303,3 @@ class StackLIFO(SinglyLinkedList):
                 return True
             current = current.next_node
         return False
-    def display(self):
-        current = self.list.head
-        if current is None:
-            print("None")
-            return
-        while current!=self.list.tail:
-            print(current.value,end="->")
-            current = current.next_node
-        print(current.value)

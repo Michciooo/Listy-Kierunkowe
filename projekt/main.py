@@ -4,14 +4,41 @@ import random
 
 window = tk.Tk()
 window.title("Listy kierunkowe")
-window.geometry("1600x800")
-window.resizable(width=False,height=False)
+window.geometry("1200x800")
 window.bind("<Escape>",exit)
 
 button_list = []
-
 canvas = tk.Canvas(window, width=600, height=300)
-canvas.pack()
+
+scrollbar = tk.Scrollbar(
+    window,
+    orient="vertical",
+    command=canvas.yview
+)
+
+canvas.configure(yscrollcommand=scrollbar.set)
+canvas.pack(side="left", fill="both", expand=True)
+scrollbar.pack(side="right", fill="y")
+scrollbar = tk.Scrollbar(
+    window,
+    orient="vertical",
+    command=canvas.yview
+)
+scrollable_frame = tk.Frame(canvas)
+scrollable_frame.bind(
+    "<Configure>",
+    lambda event: canvas.configure(
+        scrollregion=canvas.bbox("all")
+    )
+)
+canvas.create_window(
+    (0, 0),
+    window=scrollable_frame,
+    anchor="nw"
+)
+canvas.configure(yscrollcommand=scrollbar.set)
+canvas.pack(side="left", fill="both", expand=True)
+scrollbar.pack(side="right", fill="y")
 
 is_checked = tk.BooleanVar()
 
@@ -130,39 +157,28 @@ def find():
 def update_display(is_special=False):
     entry.delete(0, tk.END)
     canvas.delete("all")
-
-    current_structure_instance = current_structure
-
-    first_el_label.config(text="Pierwszy element:")
-    last_el_label.config(text="Ostatni element:")
-
-    if is_special:
-        structure = current_structure_instance.list
-    else:
-        structure = current_structure_instance
-
+    structure = current_structure.list if is_special else current_structure
+    values = structure.to_list()
+    error_label.config(text="")
+    find_el_label.config(text="Czy znaleziono : ")
+    size_label.config(text=f"Liczba elementów: {len(values)}")
+    first_el_label.config(
+        text=f"Pierwszy element: {values[0] if values else '-'}"
+    )
+    last_el_label.config(
+        text=f"Ostatni element: {values[-1] if values else '-'}"
+    )
     current_node = structure.head
     if structure.tail is not None:
         last_el_label.config(
             text=f"Ostatni element: {structure.tail.value}"
         )
-    size_label.config(
-    text=f"Liczba elementów: {structure.count_elements()}"
-    )
-
-    if current_node is not None:
-        first_el_label.config(
-            text=f"Pierwszy element: {current_node.value}"
-        )
     if not is_special and isinstance(structure, classes.CircularDoublyLinkedList):
         draw_list(current_node, True, True)
-
     elif not is_special and isinstance(structure, classes.CircularSinglyLinkedList):
         draw_list(current_node, True, False)
-
     elif not is_special and isinstance(structure, classes.DoublyLinkedList):
         draw_list(current_node, False, True)
-
     else:
         draw_list(current_node, False, False)
 
@@ -175,61 +191,77 @@ def draw_list(current, is_circular=False, is_doubly=False):
     while current is not None:
         nodes.append(current)
         current = current.next_node
-
         if current is head:
             break
-    x = 30
-    y = 100
+
+    start_x = 30
+    start_y = 50
+    x = start_x
+    y = start_y
+
+    box_width = 60
+    box_height = 40
+    spacing_x = 100
+    spacing_y = 100
+    canvas.update_idletasks()
+    canvas_width = canvas.winfo_width()
+    elements_per_row = max(
+        1,
+        (canvas_width - start_x) // spacing_x
+    )
     positions = []
-    for node in nodes:
+
+    for i, node in enumerate(nodes):
+        if i > 0 and i % elements_per_row == 0:
+            x = start_x
+            y += spacing_y
         canvas.create_rectangle(
-            x, y, x + 60, y + 40
+            x, y, x + box_width, y + box_height
         )
         canvas.create_text(
-            x + 30, y + 20,
+            x + box_width // 2,
+            y + box_height // 2,
             text=str(node.value)
         )
-        positions.append(x)
-        x += 100
+        positions.append((x, y))
+        x += spacing_x
     for i in range(len(nodes) - 1):
-        x1 = positions[i]
-        x2 = positions[i + 1]
-
+        x1, y1 = positions[i]
+        x2, y2 = positions[i + 1]
         canvas.create_line(
-            x1 + 60, y + 12,
-            x2, y + 12,
+            x1 + box_width, y1 + 12,
+            x2, y2 + 12,
             arrow=tk.LAST,
             width=2
         )
         if is_doubly:
             canvas.create_line(
-                x2, y + 28,
-                x1 + 60, y + 28,
+                x2, y2 + 28,
+                x1 + box_width, y1 + 28,
                 arrow=tk.LAST,
                 width=2
             )
-
     if is_circular and len(nodes) > 1:
-        first_x = positions[0]
-        last_x = positions[-1]
-
+        first_x, first_y = positions[0]
+        last_x, last_y = positions[-1]
         canvas.create_line(
-            last_x + 30, y + 40,
-            last_x + 30, y + 75,
-            first_x + 30, y + 75,
-            first_x + 30, y + 40,
+            last_x + 30, last_y + box_height,
+            last_x + 30, last_y + box_height + 30,
+            first_x + 30, last_y + box_height + 30,
+            first_x + 30, first_y + box_height,
             arrow=tk.LAST,
             width=2
         )
         if is_doubly:
             canvas.create_line(
-                first_x + 30, y,
-                first_x + 30, y - 35,
-                last_x + 30, y - 35,
-                last_x + 30, y,
+                first_x + 30, first_y,
+                first_x + 30, first_y - 30,
+                last_x + 30, first_y - 30,
+                last_x + 30, last_y,
                 arrow=tk.LAST,
                 width=2
             )
+    canvas.configure(scrollregion=canvas.bbox("all"))
 
 def choose_option(value):
     global current_structure
