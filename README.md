@@ -35,7 +35,7 @@ python main.py
 
 ## Opis testów
 
-- działa
+- działa jak natura chciała
 
 ## Użycie AI
 

@@ -9,37 +9,7 @@ window.bind("<Escape>",exit)
 
 button_list = []
 canvas = tk.Canvas(window, width=600, height=300)
-
-scrollbar = tk.Scrollbar(
-    window,
-    orient="vertical",
-    command=canvas.yview
-)
-
-canvas.configure(yscrollcommand=scrollbar.set)
 canvas.pack(side="left", fill="both", expand=True)
-scrollbar.pack(side="right", fill="y")
-scrollbar = tk.Scrollbar(
-    window,
-    orient="vertical",
-    command=canvas.yview
-)
-scrollable_frame = tk.Frame(canvas)
-scrollable_frame.bind(
-    "<Configure>",
-    lambda event: canvas.configure(
-        scrollregion=canvas.bbox("all")
-    )
-)
-canvas.create_window(
-    (0, 0),
-    window=scrollable_frame,
-    anchor="nw"
-)
-canvas.configure(yscrollcommand=scrollbar.set)
-canvas.pack(side="left", fill="both", expand=True)
-scrollbar.pack(side="right", fill="y")
-
 is_checked = tk.BooleanVar()
 
 random_checkbox = tk.Checkbutton(text="Uciekajace przyciski",variable=is_checked)
@@ -182,6 +152,7 @@ def update_display(is_special=False):
     else:
         draw_list(current_node, False, False)
 
+
 def draw_list(current, is_circular=False, is_doubly=False):
     canvas.delete("all")
     if current is None:
@@ -191,30 +162,15 @@ def draw_list(current, is_circular=False, is_doubly=False):
     while current is not None:
         nodes.append(current)
         current = current.next_node
-        if current is head:
+        if current == head:
             break
-
-    start_x = 30
-    start_y = 50
-    x = start_x
-    y = start_y
-
+    x = 30
+    y = 100
     box_width = 60
     box_height = 40
     spacing_x = 100
-    spacing_y = 100
-    canvas.update_idletasks()
-    canvas_width = canvas.winfo_width()
-    elements_per_row = max(
-        1,
-        (canvas_width - start_x) // spacing_x
-    )
     positions = []
-
-    for i, node in enumerate(nodes):
-        if i > 0 and i % elements_per_row == 0:
-            x = start_x
-            y += spacing_y
+    for node in nodes:
         canvas.create_rectangle(
             x, y, x + box_width, y + box_height
         )
@@ -223,41 +179,41 @@ def draw_list(current, is_circular=False, is_doubly=False):
             y + box_height // 2,
             text=str(node.value)
         )
-        positions.append((x, y))
+        positions.append(x)
         x += spacing_x
     for i in range(len(nodes) - 1):
-        x1, y1 = positions[i]
-        x2, y2 = positions[i + 1]
+        x1 = positions[i]
+        x2 = positions[i + 1]
         canvas.create_line(
-            x1 + box_width, y1 + 12,
-            x2, y2 + 12,
+            x1 + box_width, y + 12,
+            x2, y + 12,
             arrow=tk.LAST,
             width=2
         )
         if is_doubly:
             canvas.create_line(
-                x2, y2 + 28,
-                x1 + box_width, y1 + 28,
+                x2, y + 28,
+                x1 + box_width, y + 28,
                 arrow=tk.LAST,
                 width=2
             )
     if is_circular and len(nodes) > 1:
-        first_x, first_y = positions[0]
-        last_x, last_y = positions[-1]
+        first_x = positions[0]
+        last_x = positions[-1]
         canvas.create_line(
-            last_x + 30, last_y + box_height,
-            last_x + 30, last_y + box_height + 30,
-            first_x + 30, last_y + box_height + 30,
-            first_x + 30, first_y + box_height,
+            last_x + 30, y + box_height,
+            last_x + 30, y + 75,
+            first_x + 30, y + 75,
+            first_x + 30, y + box_height,
             arrow=tk.LAST,
             width=2
         )
         if is_doubly:
             canvas.create_line(
-                first_x + 30, first_y,
-                first_x + 30, first_y - 30,
-                last_x + 30, first_y - 30,
-                last_x + 30, last_y,
+                first_x + 30, y,
+                first_x + 30, y - 35,
+                last_x + 30, y - 35,
+                last_x + 30, y,
                 arrow=tk.LAST,
                 width=2
             )
